@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>SmartBee: Hive monitoring dashboard</title>
+<style>
+:root{--bg:#f3f1ea;--card:#fff;--ink:#1b2b24;--mut:#66756e;--line:#e2ded0;--side:#12372a;--acc:#f2a516;--g:#1f7a4d;--ok:#15803d;--bad:#c62828;--warn:#b45309;--sea:#cfe6f2;--land:#efe6c9;--coast:#c9b878;--chart:#1f7a4d;--sh:0 2px 10px rgba(18,55,42,.09);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0d1512;--card:#15221c;--ink:#e8efe9;--mut:#8fa69a;--line:#26392f;--side:#08150f;--acc:#f5b82e;--g:#34d399;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;--sea:#12303d;--land:#1d2a20;--coast:#3a4a30;--chart:#34d399;--sh:none}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0d1512;--card:#15221c;--ink:#e8efe9;--mut:#8fa69a;--line:#26392f;--side:#08150f;--acc:#f5b82e;--g:#34d399;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24;--sea:#12303d;--land:#1d2a20;--coast:#3a4a30;--chart:#34d399;--sh:none}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;min-height:100vh}
+.sb{width:220px;flex:none;background:var(--side);color:#e8efe9;padding:18px 12px;position:sticky;top:0;height:100vh;box-sizing:border-box;display:flex;flex-direction:column;gap:4px}
+.brand{font:700 20px Georgia,serif;margin:0 6px 14px}.brand small{display:block;font:12px system-ui;color:#9fc3b2}
+.sb button{all:unset;cursor:pointer;padding:10px 12px;border-radius:10px;color:#cfe3d9;border-left:4px solid transparent}
+.sb button:hover{background:rgba(255,255,255,.08)}.sb button.on{background:rgba(245,165,22,.16);color:#fff;border-left-color:var(--acc);font-weight:700}
+.wrap{flex:1;min-width:0}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:14px 22px;background:var(--card);border-bottom:1px solid var(--line);box-shadow:var(--sh)}
+.top h1{font:700 21px Georgia,serif;margin:0}.top .c{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+main{padding:20px 22px 30px;max-width:1100px}
+.v{display:none}.v.on{display:block}
+h2{font:700 18px Georgia,serif;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:var(--sh);margin-bottom:16px}
+.mut{color:var(--mut)}
+.kpis,.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi,.stat{background:var(--bg);border-radius:12px;padding:10px 12px;border-top:3px solid var(--g)}
+.kpi small,.stat small{display:block;color:var(--mut)}.kpi b,.stat b{font-size:19px;font-variant-numeric:tabular-nums}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+select,button.b{font:inherit;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+button.p{background:var(--acc);color:#1a1200;font-weight:700;border-color:var(--acc)}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:0 24px}
+label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0}label span{flex:0 0 100px}
+input[type=range]{flex:1;min-width:0;accent-color:var(--g)}output{flex:0 0 70px;text-align:right;font-variant-numeric:tabular-nums}
+.flow{display:flex;justify-content:space-between;text-align:center;gap:6px}.flow div{flex:1;font-weight:600}.flow b{display:block;font-size:30px}
+.track{position:relative;height:6px;margin:8px 12.5%;border-radius:3px;background:var(--line)}
+.pkt{position:absolute;top:-6px;width:18px;height:18px;border-radius:50%;background:var(--acc);margin-left:-9px;box-shadow:0 0 0 3px var(--card)}
+canvas{width:100%;height:260px;display:block}
+.maprow{display:grid;grid-template-columns:minmax(0,2fr) minmax(240px,1fr);gap:16px}
+#map{width:100%;height:auto;display:block;border-radius:12px;background:var(--sea)}
+.hv{display:block;width:100%;text-align:left;margin-bottom:8px}.hv.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}
+.mail{border-left:4px solid var(--acc);padding:8px 12px;margin:10px 0;background:var(--bg);border-radius:0 10px 10px 0;white-space:pre-line}
+.mail.m-bad{border-color:var(--bad)}.mail.m-ok{border-color:var(--ok)}
+.scroll{max-height:460px;overflow:auto}table{border-collapse:collapse;width:100%;font-size:12px}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{position:sticky;top:0;background:var(--card)}td:last-child{font-family:ui-monospace,Consolas,monospace}
+@media(max-width:820px){body{flex-direction:column}.sb{width:auto;height:auto;position:static;flex-direction:row;overflow-x:auto;padding:10px}.brand{display:none}.sb button{white-space:nowrap;border-left:0;border-bottom:3px solid transparent}.sb button.on{border-bottom-color:var(--acc)}.maprow{grid-template-columns:1fr}}
+.nb{display:none;background:var(--bad);color:#fff;border-radius:99px;padding:0 7px;font-size:12px;margin-left:6px}.nb.on{display:inline}
+#toast{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));max-width:380px;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--bad);border-radius:12px;padding:14px 16px;box-shadow:0 8px 28px rgba(0,0,0,.28);transform:translateY(160%);transition:transform .45s;z-index:50}#toast.show{transform:none}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}a.b{text-decoration:none;display:inline-block}
+input[type=email],input[type=text]{flex:1;min-width:0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+.em{max-width:640px;border:1px solid #e2ded0;border-radius:12px;overflow:hidden;background:#fff;color:#1b2b24;box-shadow:var(--sh)}
+.emh{background:linear-gradient(135deg,#12372a,#1f7a4d);color:#fff;padding:16px 20px}.emh span{font:700 22px Georgia,serif}.emh small{display:block;color:#f2a516}
+.emm{padding:12px 20px;background:#f7f5ee;border-bottom:1px solid #e2ded0;font-size:13px}.emb{padding:18px 20px}.emb h3{margin:10px 0 4px;font:700 20px Georgia,serif}
+.ban{background:#c62828;color:#fff;display:inline-block;padding:3px 12px;border-radius:99px;font-weight:700;font-size:12px;letter-spacing:.06em}
+.em td{background:#fff;color:#1b2b24;border-bottom:1px solid #eee;white-space:normal}.act{background:#fff6dc;border-left:4px solid #f2a516;padding:10px 14px;margin:14px 0 0;border-radius:0 8px 8px 0}
+.emf{padding:12px 20px;background:#f7f5ee;font-size:12px;color:#66756e}
+</style></head><body>
+<aside class="sb"><div class="brand">🐝 SmartBee<small>Mahdia apiary</small></div>
+<button data-v="over" class="on">Overview</button><button data-v="map">Hive map</button><button data-v="chart">Live curves</button><button data-v="link">Radio link</button><button data-v="alerts">Alerts</button><button data-v="email">Email alerts<span class="nb" id="nb"></span></button><button data-v="log">Frame log</button><button data-v="sim">Simulator</button></aside>
+<div class="wrap"><header class="top"><div><h1>Hive monitoring dashboard</h1><span id="st" class="mut">Starting…</span></div>
+<div class="c"><button class="b p" id="send">Send frame now</button><button class="b" id="pause">Pause</button><button class="b" id="reset">Reset</button>
+<select id="speed"><option value="60">60x</option><option value="10">10x</option><option value="1">1x real time</option></select><strong id="clk"></strong></div></header>
+<main>
+<div class="v on" id="v-over"><div class="card"><h2>Owner dashboard</h2><div class="kpis">
+<div class="kpi"><small>Status</small><b id="o_st">-</b></div><div class="kpi"><small>Temperature</small><b id="o_t">-</b></div><div class="kpi"><small>Humidity</small><b id="o_h">-</b></div><div class="kpi"><small>Weight</small><b id="o_w">-</b></div><div class="kpi"><small>Battery</small><b id="o_b">-</b></div><div class="kpi"><small>Sound</small><b id="o_s">-</b></div><div class="kpi"><small>Bee traffic</small><b id="o_io">-</b></div><div class="kpi"><small>Ventilation flap</small><b id="o_v">-</b></div><div class="kpi"><small>Last update</small><b id="o_up">-</b></div><div class="kpi"><small>Frames received</small><b id="o_dr">-</b></div><div class="kpi"><small>Last email</small><b id="o_em">-</b></div></div></div>
+<div class="card"><h2>Data path</h2><div class="flow"><div><b>🐝</b>Hive node<br><small class="mut">ESP32 + LoRa</small></div><div><b>📡</b>Gateway<br><small class="mut">receives LoRa</small></div><div><b>🖥️</b>Network server<br><small class="mut">decodes frame</small></div><div><b>👤</b>Owner<br><small class="mut">dashboard + email</small></div></div><div class="track" id="track"></div>
+<p class="mut">868 MHz, 125 kHz, 29-byte LoRaWAN frame, 3 dB shadowing, 1 % duty cycle. One frame per simulated minute.</p></div></div>
+<div class="v" id="v-map"><div class="card"><h2>Hive locations: Mahdia, Tunisia</h2><div class="maprow"><svg id="map" viewBox="0 0 800 520" aria-label="Schematic map of the Mahdia area with the gateway and hives"></svg><div><div id="hl"></div><div class="stat" id="minfo"></div></div></div>
+<p class="mut">Schematic map around Mahdia (about 35.50 N, 11.06 E). Hive 1 is the live simulated hive and moves with the distance setting. Hives 2 and 3 are static examples. The dashed circle is the estimated radio range.</p></div></div>
+<div class="v" id="v-chart"><div class="card"><h2>Temperature (°C)</h2><canvas id="c1"></canvas><p class="mut">Green band: safe range 30 to 38 °C.</p></div><div class="card"><h2>Humidity (%)</h2><canvas id="c3"></canvas><p class="mut">Green band: below the 80 % alert limit.</p></div><div class="card"><h2>Weight (kg)</h2><canvas id="c2"></canvas></div></div>
+<div class="v" id="v-link"><div class="card"><h2>Link report</h2><div class="stats">
+<div class="stat"><small>Path loss</small><b id="s_pl"></b></div><div class="stat"><small>Received signal (RSSI)</small><b id="s_rssi"></b></div><div class="stat"><small>Signal to noise</small><b id="s_snr"></b></div><div class="stat"><small>Receiver sensitivity</small><b id="s_sens"></b></div><div class="stat"><small>Link margin</small><b id="s_m"></b></div><div class="stat"><small>Expected packet loss</small><b id="s_per"></b></div><div class="stat"><small>Time on air</small><b id="s_toa"></b></div><div class="stat"><small>Minimum gap (1 % duty)</small><b id="s_gap"></b></div><div class="stat"><small>One frame per minute</small><b id="s_duty"></b></div><div class="stat"><small>Maximum range</small><b id="s_max"></b></div></div></div></div>
+<div class="v" id="v-alerts"><div class="card"><h2>Owner notifications</h2><div id="mail"></div><p class="mut">An email is sent when the alert state changes, or after 3 missed frames.</p></div></div>
+<div class="v" id="v-email"><div class="g2"><div class="card"><h2>Email notification settings</h2>
+<label><span>Beekeeper email</span><input type="email" id="eaddr"></label><div class="bar"><button class="b p" id="esave">Save address</button></div><p id="emsg" class="mut"></p>
+<label><span>Enabled</span><span style="flex:1"><input type="checkbox" id="eon" checked> Send critical alert emails</span></label>
+<h2 style="margin-top:14px">Real sending (Gmail via EmailJS)</h2><label><span>Service ID</span><input type="text" id="esid" placeholder="service_xxxxxxx"></label><label><span>Template ID</span><input type="text" id="etid" placeholder="template_xxxxxxx"></label><label><span>Public key</span><input type="text" id="ekey" placeholder="your EmailJS public key"></label><label><span>Real sending</span><span style="flex:1"><input type="checkbox" id="ereal"> Send real emails (needs internet)</span></label><p class="mut">Leave empty or unchecked to stay in demo mode. Never enter your Gmail password here.</p><p class="mut">Critical alerts: temperature above 38 °C or humidity above 80 %. One email is sent per alert event. A new one is sent only after the condition returns to normal.</p></div>
+<div class="card"><h2>Test and simulation</h2><div class="bar"><button class="b p" id="tbtn">Send test alert</button><button class="b" id="sim_heat">Simulate heat (41 °C)</button><button class="b" id="sim_hum">Simulate humidity (88 %)</button><button class="b" id="sim_ok">Back to normal</button></div>
+<p class="mut">The simulation buttons set abnormal sensor values and send a frame immediately, so the alert, the toast and the email appear right away.</p></div></div>
+<div class="card"><h2>Email preview</h2><div id="eprev"></div><div class="bar"><a class="b" id="gm" href="#" target="_blank" rel="noopener">Open in Gmail (compose)</a><a class="b" id="mt" href="#">Open as real email draft (mailto)</a></div></div>
+<div class="card"><h2>Email notification history</h2><p class="mut">Emails are marked Sent (Demo) unless real sending is configured. Duplicates suppressed: <b id="edup">0</b></p><div class="scroll"><table id="ehist"></table></div><div class="bar"><button class="b" id="ecl">Clear history</button></div></div></div>
+<div class="v" id="v-log"><div class="card"><h2>Frame log</h2><div class="scroll"><table id="log"></table></div></div></div>
+<div class="v" id="v-sim"><div class="g2"><div class="card"><h2>Radio link</h2>
+<label><span>Distance</span><input type="range" id="dist" min="0.1" max="15" step="0.1" value="3" data-u=" km"><output id="o_dist"></output></label>
+<label><span>Spreading factor</span><select id="sf"><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
+<label><span>TX power</span><input type="range" id="tx" min="2" max="14" step="1" value="14" data-u=" dBm"><output id="o_tx"></output></label>
+<label><span>Environment</span><select id="env"><option value="2">Free space</option><option value="2.7">Rural</option><option value="3.2" selected>Suburban</option><option value="3.8">Dense urban</option></select></label></div>
+<div class="card"><h2>Hive sensors</h2>
+<label><span>Temperature</span><input type="range" id="temp" min="10" max="45" step="0.1" value="34.5" data-u=" °C"><output id="o_temp"></output></label>
+<label><span>Humidity</span><input type="range" id="hum" min="20" max="100" step="1" value="60" data-u=" %"><output id="o_hum"></output></label>
+<label><span>Weight</span><input type="range" id="wt" min="0" max="80" step="0.1" value="40" data-u=" kg"><output id="o_wt"></output></label>
+<label><span>Battery</span><input type="range" id="bat" min="0" max="100" step="1" value="80" data-u=" %"><output id="o_bat"></output></label>
+<label><span>Sound level</span><input type="range" id="snd" min="0" max="100" step="1" value="30" data-u=" %"><output id="o_snd"></output></label>
+<label><span>Switches</span><span style="flex:1"><input type="checkbox" id="tilt"> Tilted &nbsp; <input type="checkbox" id="lid"> Lid open</span></label></div></div></div>
+</main></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+const $=i=>document.getElementById(i),V=i=>+$(i).value;
+const SENS={7:-123,8:-126,9:-129,10:-132,11:-134.5,12:-137};
+let S,tm,run=true,SEL=1;
+const g=()=>{let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*Math.random())};
+const erf=x=>{const s=Math.sign(x);x=Math.abs(x);const t=1/(1+.3275911*x);return s*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x))};
+const cdf=x=>.5*(1+erf(x/Math.SQRT2));
+const toa=sf=>{const ts=(1<<sf)/125,de=sf>=11?1:0,n=Math.max(Math.ceil((232-4*sf+44)/(4*(sf-2*de)))*5,0);return(20.25+n)*ts};
+const tmS=()=>[S.t/3600|0,S.t/60%60|0,S.t%60].map(x=>String(x).padStart(2,'0')).join(':');
+const clock=()=>{$('clk').textContent='Sim '+tmS()};
+function link(){const d=V('dist'),sf=V('sf'),n=V('env'),tx=V('tx'),pl=91.2+10*n*Math.log10(d),rssi=tx-pl,sens=SENS[sf],m=rssi-sens,a=toa(sf);
+return{pl,rssi,sens,m,a,gap:a*.099,per:cdf(-m/3),snr:rssi+117,max:Math.pow(10,(tx-91.2-sens)/(10*n))}}
+function report(){const L=link(),ok=L.gap<=60,set=(k,v,c)=>{$(k).textContent=v;$(k).className=c||''};
+set('s_pl',L.pl.toFixed(1)+' dB');set('s_rssi',L.rssi.toFixed(1)+' dBm');set('s_snr',L.snr.toFixed(1)+' dB');set('s_sens',L.sens+' dBm');
+set('s_m',L.m.toFixed(1)+' dB',L.m>6?'ok':L.m>0?'warn':'bad');set('s_per',(L.per*100).toFixed(1)+' %',L.per<.05?'ok':L.per<.3?'warn':'bad');
+set('s_toa',L.a.toFixed(1)+' ms');set('s_gap',L.gap.toFixed(1)+' s');set('s_duty',ok?'Allowed':'Blocked',ok?'ok':'bad');set('s_max',L.max.toFixed(1)+' km');drawMap()}
+function nodeFrame(){const t=V('temp')+(Math.random()-.5)*.4,h=V('hum'),w=V('wt'),b=V('bat'),sn=V('snd');let f=0;
+if(t<30||t>38)f|=1;if(h>80)f|=2;if(S.pw!=null&&S.pw-w>2)f|=4;if($('tilt').checked)f|=8;if($('lid').checked)f|=16;if(b<20)f|=32;if(sn>70)f|=64;S.pw=w;
+const vent=(t>38||h>80)?1:0,tt=Math.round(t*100),ww=Math.round(w*100);
+const a=[1,S.fc>>8,S.fc&255,(tt&65535)>>8,tt&255,Math.round(h),ww>>8,ww&255,Math.round(b),f,Math.round(sn),Math.floor(Math.random()*30),Math.floor(Math.random()*30),vent,0];
+let c=0;a.forEach(x=>c^=x);a.push(c);return a}
+const dec=a=>({t:((a[3]<<8|a[4])<<16>>16)/100,h:a[5],w:(a[6]<<8|a[7])/100,b:a[8],f:a[9],sn:a[10],bi:a[11],bo:a[12],vent:a[13]});
+const desc=d=>{const f=d.f,l=[];if(f&1)l.push('Temperature out of range: '+d.t.toFixed(1)+' C');if(f&2)l.push('Humidity too high: '+d.h+' %');if(f&4)l.push('Sudden weight drop (swarm or theft)');if(f&8)l.push('Hive tilted or moved');if(f&16)l.push('Lid opened');if(f&32)l.push('Low battery: '+d.b+' %');if(f&64)l.push('Abnormal sound level: '+d.sn+' %');return l.join('\n')+'\nWeight '+d.w.toFixed(1)+' kg, temperature '+d.t.toFixed(1)+' C'};
+function mail(sub,body,c){const d=document.createElement('div');d.className='mail m-'+c;d.textContent='['+tmS()+'] '+sub+'\n'+body;$('mail').prepend(d)}
+function say(m,c){$('st').textContent=m;$('st').className=c||'mut'}
+function fly(ok){const p=document.createElement('i');p.className='pkt';$('track').appendChild(p);const a=p.animate(ok?[{left:'0%'},{left:'100%'}]:[{left:'0%',opacity:1},{left:'16%',opacity:0}],{duration:ok?900:700,easing:'ease-in-out'});a.onfinish=()=>p.remove()}
+function own(d){const set=(k,v)=>$(k).textContent=v;set('o_t',d.t.toFixed(1)+' °C');set('o_h',d.h+' %');set('o_w',d.w.toFixed(1)+' kg');set('o_b',d.b+' %');set('o_s',d.sn+' %');set('o_io',d.bi+' in / '+d.bo+' out');set('o_v',d.vent?'Open':'Closed');
+const st=$('o_st');st.textContent=d.f?'Alert ('+d.f+')':'All normal';st.className=d.f?'bad':'ok';set('o_up',tmS());S.last=d}
+const dr=()=>{$('o_dr').textContent=S.sent?S.rx+' of '+S.sent+' ('+Math.round(S.rx/S.sent*100)+' %)':'-'};
+/* curves: grid, axis labels, filled area, thick line, points, last value */
+function chart(cv,data,lo,hi,b0,b1,u){const c=cv.getContext('2d'),r=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;cv.width=w*r;cv.height=h*r;c.scale(r,r);
+const st=getComputedStyle(document.documentElement),col=st.getPropertyValue('--chart'),mut=st.getPropertyValue('--mut'),ln=st.getPropertyValue('--line'),L=44,T=12,B=22,pw=w-L-12,ph=h-T-B;
+const y=v=>T+ph-(Math.min(Math.max(v,lo),hi)-lo)/(hi-lo)*ph,x=i=>L+(data.length<2?pw/2:i/(data.length-1)*pw);
+c.font='12px system-ui';c.textAlign='right';c.textBaseline='middle';
+if(b0!=null){c.fillStyle='rgba(21,128,61,.13)';c.fillRect(L,y(b1),pw,y(b0)-y(b1))}
+for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;c.strokeStyle=ln;c.lineWidth=1;c.beginPath();c.moveTo(L,y(v));c.lineTo(L+pw,y(v));c.stroke();c.fillStyle=mut;c.fillText(Math.round(v),L-6,y(v))}
+c.textAlign='center';c.fillText('older',L+14,h-8);c.fillText('latest',L+pw-14,h-8);
+if(!data.length){c.fillStyle=mut;c.fillText('Waiting for data…',w/2,h/2);return}
+const gr=c.createLinearGradient(0,T,0,T+ph);gr.addColorStop(0,col+'55');gr.addColorStop(1,col+'05');
+c.beginPath();data.forEach((v,i)=>i?c.lineTo(x(i),y(v)):c.moveTo(x(i),y(v)));c.lineTo(x(data.length-1),T+ph);c.lineTo(x(0),T+ph);c.closePath();c.fillStyle=gr;c.fill();
+c.strokeStyle=col;c.lineWidth=3;c.lineJoin='round';c.beginPath();data.forEach((v,i)=>i?c.lineTo(x(i),y(v)):c.moveTo(x(i),y(v)));c.stroke();
+data.forEach((v,i)=>{c.beginPath();c.arc(x(i),y(v),3,0,7);c.fillStyle=col;c.fill()});
+const n=data.length-1,lv=data[n];c.beginPath();c.arc(x(n),y(lv),7,0,7);c.fillStyle=st.getPropertyValue('--acc');c.fill();c.strokeStyle=col;c.lineWidth=2;c.stroke();
+c.fillStyle=st.getPropertyValue('--ink');c.font='bold 14px system-ui';c.textAlign='right';c.fillText(lv.toFixed(1)+u,x(n)-12,Math.max(y(lv),T+10))}
+const draw=()=>{chart($('c1'),S.T,10,45,30,38,' °C');chart($('c3'),S.H,20,100,20,80,' %');chart($('c2'),S.W,0,80,null,null,' kg')};
+/* map: schematic Mahdia area, gateway + hives */
+const GW={x:470,y:250},PX=22,HV=[{id:1,n:'Hive 1 (live)',a:200,live:1},{id:2,n:'Hive 2 (example)',km:5,a:250,s:'ok'},{id:3,n:'Hive 3 (example)',km:8.5,a:140,s:'ok'}];
+const hk=h=>h.live?V('dist'):h.km,hs=h=>h.live?(S&&S.off?'off':S&&S.flags?'bad':'ok'):h.s;
+const sc={ok:'var(--ok)',bad:'var(--bad)',off:'var(--mut)'},sl={ok:'All normal',bad:'Alert',off:'Offline'};
+const hp=h=>{const a=h.a*Math.PI/180,k=hk(h);return[GW.x+k*PX*Math.cos(a),GW.y+k*PX*Math.sin(a)]};
+function drawMap(){if(!S)return;const L=link();let s=`<path d="M0 0H600C590 90 560 150 575 200C600 215 650 215 700 235C690 265 640 285 590 290C570 330 560 420 580 520H0Z" fill="var(--land)" stroke="var(--coast)" stroke-width="4"/><g stroke="var(--coast)" opacity=".5" stroke-width="2" fill="none"><path d="M0 120C120 100 250 140 380 110"/><path d="M0 400C150 380 300 430 480 400"/></g>
+<circle cx="${GW.x}" cy="${GW.y}" r="${Math.min(L.max*PX,700)}" fill="rgba(31,122,77,.08)" stroke="var(--g)" stroke-dasharray="8 8" stroke-width="2"/>
+<text x="680" y="420" font-style="italic" font-size="18" fill="var(--mut)">Mediterranean Sea</text><text x="${GW.x+16}" y="${GW.y+40}" font-size="20" font-weight="700" fill="var(--ink)">MAHDIA</text>`;
+HV.forEach(h=>{const[x,y]=hp(h);if(h.live)s+=`<line x1="${GW.x}" y1="${GW.y}" x2="${x}" y2="${y}" stroke="var(--acc)" stroke-width="3" stroke-dasharray="6 6"/><text x="${(x+GW.x)/2}" y="${(y+GW.y)/2-8}" font-size="15" font-weight="700" fill="var(--ink)">${hk(h).toFixed(1)} km</text>`});
+s+=`<g transform="translate(${GW.x} ${GW.y})"><rect x="-14" y="-14" width="28" height="28" rx="6" fill="var(--ink)"/><text y="6" text-anchor="middle" font-size="18">📡</text></g>`;
+HV.forEach(h=>{const[x,y]=hp(h),c=sc[hs(h)];s+=`<g data-h="${h.id}" style="cursor:pointer" transform="translate(${x} ${y})">${h.id==SEL?'<circle r="26" fill="none" stroke="var(--acc)" stroke-width="4"/>':''}<circle r="18" fill="${c}" stroke="#fff" stroke-width="3"/><text y="7" text-anchor="middle" font-size="20">🐝</text><text y="40" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">${h.n}</text></g>`});
+$('map').innerHTML=s;
+$('hl').innerHTML=HV.map(h=>`<button class="b hv${h.id==SEL?' on':''}" data-h="${h.id}"><b>${h.n}</b><br><small class="${hs(h)}">${sl[hs(h)]}</small> <small class="mut">${hk(h).toFixed(1)} km from gateway</small></button>`).join('');
+const h=HV.find(x=>x.id==SEL),d=S.last;$('minfo').innerHTML=`<small>Selected</small><b>${h.n}</b><br><span class="${hs(h)}">${sl[hs(h)]}</span><br>`+(h.live&&d?`Temp ${d.t.toFixed(1)} °C, humidity ${d.h} %<br>Weight ${d.w.toFixed(1)} kg, battery ${d.b} %`:'<span class="mut">Static example, no live data</span>')}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-h]');if(t){SEL=+t.dataset.h;drawMap()}const n=e.target.closest('[data-v]');if(n)show(n.dataset.v)});
+function show(v){document.querySelectorAll('.v').forEach(x=>x.classList.toggle('on',x.id=='v-'+v));document.querySelectorAll('.sb button').forEach(b=>b.classList.toggle('on',b.dataset.v==v));draw();drawMap()}
+/* ===== Email notification demo (frontend only, nothing is really sent) ===== */
+let EM={addr:'beekeeper@example.com',on:true,sid:'',tid:'',key:'',real:false},EH=[],ESEL=0,DUP=0,NB=0,TT;
+try{const a=localStorage.getItem('sb_email');if(a)EM.addr=a;Object.assign(EM,JSON.parse(localStorage.getItem('sb_cfg')||'{}'))}catch(e){}
+const stc=t=>/^Sent/.test(t)?'ok':/^Failed/.test(t)?'bad':'warn';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtD=t=>t.toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'}),fmtT=t=>t.toLocaleTimeString('en-GB');
+function crit(d){const l=[];
+if(d.t>38)l.push({k:'temp',type:'High temperature',problem:'Temperature '+d.t.toFixed(1)+' °C exceeds the critical limit of 38 °C. Heat stress can harm the brood and weaken the colony.',action:'Check shade and airflow, open the ventilation flap, and inspect the hive as soon as possible.'});
+if(d.h>80)l.push({k:'hum',type:'High humidity',problem:'Humidity '+d.h+' % exceeds the critical limit of 80 %. Excess moisture can cause condensation, mould and disease.',action:'Increase ventilation, check the hive for leaks or condensation, and make sure the entrance is clear.'});return l}
+const dupUpd=()=>$('edup').textContent=DUP;
+function critCheck(d){const now={};crit(d).forEach(c=>now[c.k]=c);
+Object.keys(now).forEach(k=>{if(S.act[k])DUP++;else{S.act[k]=1;sendEmail(now[k],d,0)}});
+Object.keys(S.act).forEach(k=>{if(!now[k])delete S.act[k]});dupUpd()}
+function sendEmail(c,d,test){const r={at:new Date(),sim:tmS(),to:EM.addr,subj:'SmartBee – Critical Hive Alert',type:c.type+(test?' (test)':''),problem:c.problem,action:c.action,t:d.t,h:d.h,w:d.w,b:d.b,test:test,real:!!(EM.on&&EM.real&&EM.sid&&EM.tid&&EM.key)};r.st=!EM.on?'Not sent (disabled)':r.real?'Sending…':'Sent (Demo)';
+EH.unshift(r);ESEL=0;NB++;$('nb').textContent=NB;$('nb').className='nb on';$('o_em').textContent=r.st;$('o_em').className=stc(r.st);toast(r);ehist();epreview();if(r.real)realSend(r)}
+function toast(r){const t=$('toast');t.innerHTML='<b class="bad">'+(r.test?'Test alert':'Critical alert')+': '+esc(r.type)+'</b><br>Temperature '+r.t.toFixed(1)+' °C, humidity '+r.h+' %<br>Email to '+esc(r.to)+': <b>'+r.st+'</b><br><button class="b p" data-v="email" style="margin-top:8px">View email</button>';t.classList.add('show');clearTimeout(TT);TT=setTimeout(()=>t.classList.remove('show'),9000)}
+function epreview(){const r=EH[ESEL],b=$('eprev'),m=$('mt');
+if(!r){b.innerHTML='<p class="mut">No email generated yet. Use a simulation button or send a test alert.</p>';m.style.display='none';$('gm').style.display='none';return}
+b.innerHTML=`<div class="em"><div class="emh"><span>🐝 SmartBee</span><small>Intelligent Beehive Monitoring System</small></div><div class="emm"><b>From:</b> SmartBee Alerts (demo)<br><b>To:</b> ${esc(r.to)}<br><b>Subject:</b> ${r.subj}<br><b>Date:</b> ${fmtD(r.at)}, ${fmtT(r.at)}</div><div class="emb"><span class="ban">${r.test?'TEST ALERT':'CRITICAL ALERT'}</span><h3>${esc(r.type)}</h3><p>${esc(r.problem)}</p><table><tr><td>Hive</td><td><b>Hive 1</b></td></tr><tr><td>Temperature</td><td><b>${r.t.toFixed(1)} °C</b></td></tr><tr><td>Humidity</td><td><b>${r.h} %</b></td></tr><tr><td>Weight</td><td>${r.w.toFixed(1)} kg</td></tr><tr><td>Battery</td><td>${r.b} %</td></tr><tr><td>Date</td><td>${fmtD(r.at)}</td></tr><tr><td>Time</td><td>${fmtT(r.at)} (simulation clock ${r.sim})</td></tr></table><div class="act"><b>Recommended action</b><br>${esc(r.action)}</div></div><div class="emf">Status: <b>${r.st}</b>. ${r.real?'Real sending through your Gmail account (EmailJS).':'Demo only: this message was generated in the browser and was not delivered.'}</div></div>`;
+const txt=r.subj+'\n\nAlert: '+r.type+'\n'+r.problem+'\n\nHive 1\nTemperature: '+r.t.toFixed(1)+' C\nHumidity: '+r.h+' %\nWeight: '+r.w.toFixed(1)+' kg\nBattery: '+r.b+' %\nDate: '+fmtD(r.at)+'\nTime: '+fmtT(r.at)+'\n\nRecommended action: '+r.action+'\n\nSmartBee - Intelligent Beehive Monitoring System (demo)';
+m.style.display='';m.href='mailto:'+r.to+'?subject='+encodeURIComponent(r.subj)+'&body='+encodeURIComponent(txt);const g=$('gm');g.style.display='';g.href='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(r.to)+'&su='+encodeURIComponent(r.subj)+'&body='+encodeURIComponent(txt)}
+function ehist(){$('ehist').innerHTML='<tr><th>Date and time<th>Alert<th>To<th>Temp<th>Humidity<th>Status</tr>'+(EH.length?EH.map((r,i)=>`<tr data-e="${i}" style="cursor:pointer${i==ESEL?';background:var(--bg)':''}"><td>${fmtD(r.at)} ${fmtT(r.at)}<td>${esc(r.type)}<td>${esc(r.to)}<td>${r.t.toFixed(1)} °C<td>${r.h} %<td class="${stc(r.st)}">${r.st}`).join(''):'<tr><td colspan="6" class="mut">No notifications yet</td></tr>')}
+async function realSend(r){const p={to_email:r.to,subject:r.subj,alert_type:r.type,problem:r.problem,action:r.action,temperature:r.t.toFixed(1)+' °C',humidity:r.h+' %',weight:r.w.toFixed(1)+' kg',battery:r.b+' %',date:fmtD(r.at),time:fmtT(r.at),hive:'Hive 1'};
+try{const x=await fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service_id:EM.sid,template_id:EM.tid,user_id:EM.key,template_params:p})});const t=await x.text();r.st=x.ok?'Sent (Gmail via EmailJS)':'Failed: '+t.slice(0,80)}catch(e){r.st='Failed: network error'}
+$('o_em').textContent=r.st;$('o_em').className=stc(r.st);toast(r);ehist();epreview()}
+function setv(i,v){const e=$(i);e.value=v;e.dispatchEvent(new Event('input'))}
+const frm=()=>{S.t+=60;tx();clock()};
+$('tbtn').onclick=()=>{const d=S.last||{t:V('temp'),h:V('hum'),w:V('wt'),b:V('bat')};sendEmail({type:'Manual test alert',problem:'This is a manual test of the SmartBee email notification system. The current hive readings are shown below.',action:'No action required. This message only demonstrates how critical alerts are reported.'},d,1)};
+$('sim_heat').onclick=()=>{setv('temp',41);frm()};$('sim_hum').onclick=()=>{setv('hum',88);frm()};$('sim_ok').onclick=()=>{setv('temp',34.5);setv('hum',60);frm()};
+$('ecl').onclick=()=>{EH=[];DUP=0;NB=0;$('nb').className='nb';ehist();epreview();dupUpd()};
+$('esave').onclick=()=>{const v=$('eaddr').value.trim(),m=$('emsg');if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){m.textContent='Please enter a valid email address.';m.className='bad';return}EM.addr=v;EM.sid=$('esid').value.trim();EM.tid=$('etid').value.trim();EM.key=$('ekey').value.trim();EM.real=$('ereal').checked;try{localStorage.setItem('sb_email',v);localStorage.setItem('sb_cfg',JSON.stringify({sid:EM.sid,tid:EM.tid,key:EM.key,real:EM.real}))}catch(e){}m.textContent='Saved. '+(EM.real?'Real sending is ON. ':'Demo mode. ')+'Alerts go to '+v;m.className='ok'};
+$('eon').onchange=()=>EM.on=$('eon').checked;$('eaddr').value=EM.addr;$('esid').value=EM.sid;$('etid').value=EM.tid;$('ekey').value=EM.key;$('ereal').checked=EM.real;
+document.addEventListener('click',e=>{const t=e.target.closest('[data-e]');if(t){ESEL=+t.dataset.e;ehist();epreview()}});
+ehist();epreview();dupUpd();
+function tx(){const L=link();
+if(S.t-S.lastTx<L.gap){say('Blocked by the 1 % duty cycle: wait '+(L.gap-(S.t-S.lastTx)).toFixed(1)+' s','bad');return}
+S.fc++;S.lastTx=S.t;S.sent++;const a=nodeFrame(),hex=a.map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase(),rssi=L.rssi+3*g(),ok=rssi>L.sens;
+const r=$('log').insertRow(1);r.innerHTML='<td>'+tmS()+'<td>'+S.fc+'<td>SF'+V('sf')+'<td>'+L.a.toFixed(1)+'<td>'+rssi.toFixed(1)+'<td class="'+(ok?'ok':'bad')+'">'+(ok?'delivered':'lost')+'<td>'+hex;
+fly(ok);
+if(ok){const d=dec(a);S.rx++;S.miss=0;if(S.off){S.off=false;mail('Hive 1 back online','Link restored','ok')}
+S.T.push(d.t);S.W.push(d.w);S.H.push(d.h);S.T=S.T.slice(-40);S.W=S.W.slice(-40);S.H=S.H.slice(-40);own(d);critCheck(d);
+if(d.f!==S.flags){d.f?mail('Hive 1 ALERT',desc(d),'bad'):mail('Hive 1 back to normal','All sensors within limits','ok');S.flags=d.f}
+say('Frame #'+S.fc+' delivered (RSSI '+rssi.toFixed(1)+' dBm)','ok')}
+else{S.miss++;say('Frame #'+S.fc+' lost: signal below receiver sensitivity','bad');if(S.miss>=3&&!S.off){S.off=true;mail('Hive 1 offline','No frame received for 3 minutes. Check distance, battery or gateway.','bad')}}
+dr();draw();drawMap()}
+function reset(){S={t:0,fc:0,lastTx:-1e9,pw:null,flags:0,sent:0,rx:0,miss:0,off:false,T:[],W:[],H:[],last:null,act:{}};$('mail').innerHTML='';
+$('log').innerHTML='<tr><th>Sim time<th>Frame<th>SF<th>ToA ms<th>RSSI dBm<th>Result<th>Frame bytes (hex)';dr();clock();draw();drawMap()}
+function loop(){clearInterval(tm);if(run)tm=setInterval(()=>{S.t+=60;tx();clock()},60000/V('speed'))}
+document.querySelectorAll('input[type=range]').forEach(i=>{const o=$('o_'+i.id),u=i.dataset.u||'';o.textContent=i.value+u;i.oninput=()=>{o.textContent=i.value+u;report()}});
+['sf','env'].forEach(i=>$(i).onchange=report);$('speed').onchange=loop;
+$('send').onclick=tx;$('pause').onclick=()=>{run=!run;$('pause').textContent=run?'Pause':'Resume';loop()};
+$('reset').onclick=()=>{reset();tx();loop()};window.onresize=draw;
+reset();report();tx();loop();
+</script></body></html>
